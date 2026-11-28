@@ -1,14 +1,27 @@
-from typing import Optional
-
 from fastapi import FastAPI
+from pydantic import BaseModel
+import joblib
 
-app = FastAPI()
+app = FastAPI(title="Iris Classifier API")
+model = joblib.load("model.joblib")
+CLASS_NAMES = ["setosa", "versicolor", "virginica"]
+
+
+class IrisInput(BaseModel):
+    sepal_length: float
+    sepal_width: float
+    petal_length: float
+    petal_width: float
 
 
 @app.get("/")
-async def root():
-    return {"message": "Hello World"}
+def root():
+    return {"message": "Model API is running"}
 
-@app.get("/items/{item_id}")
-def read_item(item_id: int, q: Optional[str] = None):
-    return {"item_id": item_id, "q": q}
+
+@app.post("/predict")
+def predict(data: IrisInput):
+    features = [[data.sepal_length, data.sepal_width,
+                 data.petal_length, data.petal_width]]
+    pred = int(model.predict(features)[0])
+    return {"prediction": pred, "class_name": CLASS_NAMES[pred]}
